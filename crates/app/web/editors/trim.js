@@ -209,13 +209,13 @@ export default async function trim(init) {
 			style: { position: "absolute", top: "0", bottom: "0", width: "14px", [side === "in" ? "left" : "right"]: "-8px", background: "var(--accent)", borderRadius: "4px", cursor: "ew-resize" },
 		});
 	sel.append(grip("in"), grip("out"));
-	const head = h("div", { style: { position: "absolute", top: "0", bottom: "0", width: "2px", marginLeft: "-1px", background: "#fff", boxShadow: "0 0 0 1px rgba(0,0,0,.4)", pointerEvents: "none", zIndex: "5" } });
+	const head = h("div", { class: "trim-head", "aria-label": "Playhead" }, h("div", { class: "trim-head-line" }), h("div", { class: "trim-head-cap" }));
 	const marks = h("div", { style: { position: "absolute", inset: "0", pointerEvents: "none" } });
-	track.append(shadeL, shadeR, sel, marks, clipsLane, head);
+	track.append(shadeL, shadeR, sel, marks, clipsLane);
 	// a page given its timeline up front, like the website's demo
 	if (info.filmstrip) showStrip(info.filmstrip);
 	if (info.wave) track.insertBefore(wave, shadeL);
-	const shellTrack = h("div", { class: "trim-shell" }, ruler, track);
+	const shellTrack = h("div", { class: "trim-shell" }, ruler, track, head);
 	const hintEl = h("span", { class: "hint", style: { margin: 0 } }, gif ? "Space plays, arrows step" : "Space plays, M splits, Del cuts/restores, drag parts to reorder");
 	const controls = h("div", { class: "row", style: { width: "100%" } }, playBtn, now, h("div", { style: { flex: "1" } }), hintEl);
 	const visual = video ? player : h("div", { class: "loading" }, iconEl("music_note_2", 48), h("div", {}, file.name), player);
@@ -537,6 +537,7 @@ export default async function trim(init) {
 		const cut = st.mode === "cut";
 		ruler.style.display = split ? "" : "none";
 		clipsLane.style.display = split ? "flex" : "none";
+		head.classList.toggle("draggable", split);
 		baseStrip.style.display = split ? "none" : "";
 		wave.style.display = split ? "none" : "";
 		sel.style.display = split ? "none" : "";
@@ -734,10 +735,59 @@ export default async function trim(init) {
 	});
 	track.addEventListener("pointerup", () => (drag = null));
 
+	// instant live scrubbing helper for the playhead, ruler, and unsplit Split lane
+	let splitScrub = { active: false, wasPlaying: false };
+	const seekAtSplitX = (clientX) => {
+		const laneRect = clipsLane.getBoundingClientRect();
+		const x = Math.min(laneRect.width, Math.max(0, clientX - laneRect.left));
+		const els = [...clipsLane.querySelectorAll(".trim-clip")];
+		if (!els.length) return;
+		let hit = els.find((el) => x >= el.offsetLeft && x <= el.offsetLeft + el.offsetWidth);
+		if (!hit) hit = x <= els[0].offsetLeft ? els[0] : els[els.length - 1];
+		const c = st.clips.find((item) => String(item.id) === hit.dataset.id);
+		if (!c) return;
+		const frac = hit.offsetWidth > 0 ? Math.min(1, Math.max(0, (x - hit.offsetLeft) / hit.offsetWidth)) : 0;
+		st.selectedId = c.id;
+		st.playClipId = c.id;
+		player.currentTime = c.start + frac * (c.end - c.start);
+		highlightActive();
+		tick();
+	};
+	const startSplitScrub = (target, e) => {
+		e.stopPropagation();
+		target.setPointerCapture(e.pointerId);
+		splitScrub = { active: true, wasPlaying: !player.paused };
+		if (!player.paused) player.pause();
+		head.classList.add("scrubbing");
+		seekAtSplitX(e.clientX);
+	};
+	const moveSplitScrub = (e) => {
+		if (splitScrub.active) seekAtSplitX(e.clientX);
+	};
+	const endSplitScrub = () => {
+		if (!splitScrub.active) return;
+		const resume = splitScrub.wasPlaying;
+		splitScrub = { active: false, wasPlaying: false };
+		head.classList.remove("scrubbing");
+		if (resume) player.play();
+	};
+
+	// grabbing the playhead line itself in Split mode scrubs with instant preview
+	head.addEventListener("pointerdown", (e) => {
+		if (st.mode === "split") startSplitScrub(head, e);
+	});
+	head.addEventListener("pointermove", moveSplitScrub);
+	head.addEventListener("pointerup", endSplitScrub);
+	head.addEventListener("pointercancel", endSplitScrub);
+
 	// magnetic drag-and-drop reordering and click-to-seek on the unified Split lane
 	let clipDrag = null;
 	clipsLane.addEventListener("pointerdown", (e) => {
 		if (e.target.closest(".trim-clip-act")) return;
+		if (visibleClips().length < 2) {
+			startSplitScrub(clipsLane, e);
+			return;
+		}
 		const el = e.target.closest(".trim-clip");
 		if (!el) return;
 		const id = Number(el.dataset.id);
@@ -752,6 +802,10 @@ export default async function trim(init) {
 		};
 	});
 	clipsLane.addEventListener("pointermove", (e) => {
+		if (splitScrub.active) {
+			moveSplitScrub(e);
+			return;
+		}
 		if (!clipDrag) return;
 		if (!clipDrag.started) {
 			if (Math.abs(e.clientX - clipDrag.startX) < 6 || visibleClips().length < 2) return;
@@ -786,6 +840,10 @@ export default async function trim(init) {
 		}
 	});
 	const endClipDrag = () => {
+		if (splitScrub.active) {
+			endSplitScrub();
+			return;
+		}
 		if (!clipDrag) return;
 		const d = clipDrag;
 		clipDrag = null;
@@ -809,31 +867,12 @@ export default async function trim(init) {
 	clipsLane.addEventListener("pointercancel", endClipDrag);
 
 	// scrubbing along the integrated top ruler in Split mode
-	let rulerDrag = false;
-	const seekAtRuler = (e) => {
-		const laneRect = clipsLane.getBoundingClientRect();
-		const x = Math.min(laneRect.width, Math.max(0, e.clientX - laneRect.left));
-		const els = [...clipsLane.querySelectorAll(".trim-clip")];
-		if (!els.length) return;
-		let hit = els.find((el) => x >= el.offsetLeft && x <= el.offsetLeft + el.offsetWidth);
-		if (!hit) hit = x <= els[0].offsetLeft ? els[0] : els[els.length - 1];
-		const c = st.clips.find((item) => String(item.id) === hit.dataset.id);
-		if (!c) return;
-		const frac = hit.offsetWidth > 0 ? Math.min(1, Math.max(0, (x - hit.offsetLeft) / hit.offsetWidth)) : 0;
-		st.selectedId = c.id;
-		st.playClipId = c.id;
-		player.currentTime = c.start + frac * (c.end - c.start);
-		highlightActive();
-		tick();
-	};
 	ruler.addEventListener("pointerdown", (e) => {
-		ruler.setPointerCapture(e.pointerId);
-		rulerDrag = true;
-		seekAtRuler(e);
+		if (st.mode === "split") startSplitScrub(ruler, e);
 	});
-	ruler.addEventListener("pointermove", (e) => rulerDrag && seekAtRuler(e));
-	ruler.addEventListener("pointerup", () => (rulerDrag = false));
-	ruler.addEventListener("pointercancel", () => (rulerDrag = false));
+	ruler.addEventListener("pointermove", moveSplitScrub);
+	ruler.addEventListener("pointerup", endSplitScrub);
+	ruler.addEventListener("pointercancel", endSplitScrub);
 
 	function stepSplit(delta) {
 		const vis = visibleClips();

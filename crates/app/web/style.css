@@ -1143,12 +1143,71 @@ input.cp-hue::-webkit-slider-thumb {
 
 /* Trim Split mode: unified magnetic timeline with per-clip delete/restore and drag reordering */
 .trim-shell {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	border-radius: var(--radius-s);
 	overflow: hidden;
 	background: var(--surface);
 	border: 1px solid var(--stroke);
+}
+
+.trim-head {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 14px;
+	margin-left: -7px;
+	pointer-events: none;
+	z-index: 6;
+	touch-action: none;
+}
+
+.trim-head.draggable {
+	pointer-events: auto;
+	cursor: ew-resize;
+}
+
+.trim-head-line {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 2px;
+	margin-left: -1px;
+	background: #fff;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+	pointer-events: none;
+}
+
+.trim-head-cap {
+	display: none;
+}
+
+.trim-head.draggable .trim-head-cap {
+	display: block;
+	position: absolute;
+	top: 1px;
+	left: 50%;
+	width: 12px;
+	height: 12px;
+	margin-left: -6px;
+	background: #fff;
+	border-radius: 3px 3px 6px 6px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+	transition: background 0.1s, transform 0.1s;
+	pointer-events: none;
+}
+
+.trim-head.draggable:hover .trim-head-cap,
+.trim-head.scrubbing .trim-head-cap {
+	background: var(--accent);
+	transform: scale(1.1);
+}
+
+.trim-head.draggable:hover .trim-head-line,
+.trim-head.scrubbing .trim-head-line {
+	background: var(--accent);
 }
 
 .trim-ruler {
