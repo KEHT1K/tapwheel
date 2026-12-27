@@ -239,7 +239,8 @@ pub fn pretty(text: &str, ext: &str) -> Result<String, Error> {
 				.map(|l| serde_json::from_str::<serde_json::Value>(l).map(|v| v.to_string()))
 				.collect::<Result<Vec<_>, _>>()
 				.map_err(engine)?
-				.join("\n") + "\n"
+				.join("\n")
+				+ "\n"
 		}
 		"xml" | "plist" | "svg" => pretty_xml(text)?,
 		"yaml" | "yml" => pretty_yaml::format_text(text, &pretty_yaml::config::FormatOptions::default())

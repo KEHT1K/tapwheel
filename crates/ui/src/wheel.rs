@@ -620,8 +620,8 @@ pub fn render(v: &WheelView, theme: &Theme, fonts: &Fonts, scale: f32, backdrop:
 				let bg = if on { p.accent } else { p.raised };
 				petal(&mut pm, cx, cy, r0, r1, *a0, *a1, rc, bg.alpha(alpha));
 				if theme.high_contrast
-					&& !on && let Some(seg) =
-					ring_segment(cx, cy, r0 + rc / 2.0, r1 - rc / 2.0, *a0 + 0.005, *a1 - 0.005)
+					&& !on
+					&& let Some(seg) = ring_segment(cx, cy, r0 + rc / 2.0, r1 - rc / 2.0, *a0 + 0.005, *a1 - 0.005)
 				{
 					let st = tiny_skia::Stroke {
 						width: s.max(1.0),
