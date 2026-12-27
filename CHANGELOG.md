@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [fork-0.2.0.1] - 2026-12-27
+
+Fork of `muxover/tapwheel` (`v0.2.0`, base commit `1e576c9`).
+
+### Added
+
+- Unified magnetic timeline in Trim → Split with per-clip filmstrip and waveform slices.
+- Per-clip delete/restore marking (red hatched overlay), corner action button, `Delete`/`Backspace` shortcut, and `Hide cut` view toggle.
+- Live mouse drag-and-drop clip reordering on the timeline and `↑`/`↓` reorder controls in the `Parts` panel.
+- Shifted output time ruler and live playback preview that skips deleted clips and follows the reordered sequence.
+- `Save as` mode selector in Split (`One video` merged with shifted timeline, or `Separate` files in `<name> parts`).
+- Engine integration test covering reordered multi-span trim export (`trims_cut_keep_and_split`).
+
+### Changed
+
+- Multi-span merged `Trim` in `crates/core/src/media.rs` now uses per-span `-ss`/`-t` seeking inputs instead of decoding from the start of a single input, avoiding high RAM usage on reordered or long videos.
+- `Recipe::heavy()` in `crates/core/src/recipe.rs` now treats multi-span merged trims as heavy jobs.
+- Applied latest `rustfmt` formatting to `crates/core/src/code.rs`, `crates/core/src/text.rs`, and `crates/ui/src/wheel.rs` for CI compatibility.
+
 ## [0.2.0] - 2026-10-31
 
 ### Added

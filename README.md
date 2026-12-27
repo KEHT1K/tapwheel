@@ -2,9 +2,10 @@
 
 <div align="center">
 
-[![CI](https://github.com/muxover/tapwheel/actions/workflows/ci.yml/badge.svg)](https://github.com/muxover/tapwheel/actions/workflows/ci.yml)
+[![CI](https://github.com/KEHT1K/tapwheel/actions/workflows/ci.yml/badge.svg)](https://github.com/KEHT1K/tapwheel/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/muxover/tapwheel)](https://github.com/muxover/tapwheel/releases/latest)
+[![Release](https://img.shields.io/github/v/release/KEHT1K/tapwheel)](https://github.com/KEHT1K/tapwheel/releases/latest)
+[![Upstream](https://img.shields.io/badge/upstream-muxover%2Ftapwheel%20v0.2.0-informational)](https://github.com/muxover/tapwheel)
 
 **The file wheel for Windows, done before you let go.**
 
@@ -13,6 +14,36 @@
 ---
 
 TapWheel puts file tools on a wheel in Windows. Start dragging a file in File Explorer or on the desktop, tap Shift, Ctrl or Alt, and a wheel opens under your pointer. Drop the file on JPG, Trim, Remove BG or ZIP and the new file appears next to the old one, or in the folder you choose. Pictures, video, sound, icons, text, code and archives, all done on your PC, with nothing uploaded. It's inspired by [Tangerine](https://tangerineformac.com/) for Mac and built natively for Windows. Play with the wheel at [tapwheel.app](https://tapwheel.app).
+
+---
+
+## Fork Changes
+
+This is a fork of [muxover/tapwheel](https://github.com/muxover/tapwheel) (based on `v0.2.0`, commit `1e576c9`) focused on upgrading the **Trim → Split** video and audio editor.
+
+### What's new in Trim → Split
+
+- **Single magnetic timeline**: splitting (`Split at playhead` or `M`) turns the track into individual clips, each showing its own filmstrip and waveform slice.
+- **Delete & restore clips**: click the corner delete/restore icon on any clip (visible on hover, when selected, or when cut), press `Delete` / `Backspace` while inside a clip or at its right edge, or toggle from the `Parts` list. Deleted clips are marked with a red hatched overlay; an optional `Hide cut` checkbox collapses them from the timeline while keeping them restorable in `Parts`.
+- **Mouse drag-and-drop reordering**: drag any clip between other clips to reorder on the fly with live shifting of neighboring clips, or use the `↑` / `↓` buttons in the `Parts` panel.
+- **Shifted output ruler & live sequence preview**: the top ruler and time readout show the resulting shifted duration; playback skips deleted clips and plays kept clips consecutively in the new order (including native `<video>` `ended` transitions and `<tw-stills>` fallback).
+- **Flexible export (`One video` / `Separate`)**: save kept clips merged into one continuous video with a shifted timeline (default), or as separate numbered files in `<name> parts`.
+- **Memory-safe FFmpeg concat**: multi-span merged exports now seek directly to each span (`-ss`/`-t` per input) instead of decoding linearly from `0`, preventing full-file decoding and RAM spikes on reordered or long videos.
+
+### Changed files
+
+| File | Changes |
+|------|---------|
+| [crates/app/web/editors/trim.js](crates/app/web/editors/trim.js) | Unified Split timeline, per-clip filmstrip/waveform slices, delete/restore controls, drag-and-drop reordering, shifted ruler, sequence playback, and `One video` / `Separate` export modes |
+| [crates/app/web/style.css](crates/app/web/style.css) | Styles for the Split timeline shell, shifted ruler, clip slices, red hatched deleted overlay, quick action buttons, and `Parts` panel |
+| [crates/core/src/media.rs](crates/core/src/media.rs) | Per-span `-ss`/`-t` FFmpeg inputs for multi-span merged trims |
+| [crates/core/src/recipe.rs](crates/core/src/recipe.rs) | `Recipe::heavy()` treats multi-span merged trims as heavy jobs |
+| [crates/core/tests/engine.rs](crates/core/tests/engine.rs) | Integration test for reordered multi-span trim export |
+| [crates/core/src/code.rs](crates/core/src/code.rs), [crates/core/src/text.rs](crates/core/src/text.rs), [crates/ui/src/wheel.rs](crates/ui/src/wheel.rs) | Formatting updates for latest `rustfmt` compatibility in CI |
+
+### Download this fork
+
+Get the latest portable Windows x64 zip built by GitHub Actions from [GitHub Releases](https://github.com/KEHT1K/tapwheel/releases/latest).
 
 ---
 
