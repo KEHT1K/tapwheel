@@ -287,6 +287,16 @@ fn trims_cut_keep_and_split() {
 			assert!((p.duration - 2.0).abs() < 0.3, "kept {}", p.duration);
 		}
 	}
+	let reordered = vec![Span { start: 2.0, end: 3.0 }, Span { start: 0.0, end: 1.0 }];
+	let r = Recipe::Trim {
+		keep: reordered,
+		separate: false,
+		exact: true,
+	};
+	let job = plan(Op::Trim, &r, std::slice::from_ref(&mp4)).remove(0);
+	let out = run(&job, &e, &d, &mut |_| {}, &never).unwrap();
+	let p = tapwheel_core::ff::probe(&e.ffprobe, &out.output).unwrap();
+	assert!((p.duration - 2.0).abs() < 0.3, "reordered kept {}", p.duration);
 }
 
 #[test]

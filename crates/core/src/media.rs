@@ -643,24 +643,20 @@ fn trim(
 		}
 		return Ok(());
 	}
-	// several kept parts glued back together, with exact cuts
+	// several kept parts glued back together in their chosen order, seeking directly to each
+	// span so reordered or long files never decode or buffer the whole video
+	let mut run = Run::new(&e.ffmpeg);
 	let mut fc = String::new();
 	let mut labels = String::new();
 	for (i, s) in spans.iter().enumerate() {
+		let len = s.end - s.start;
+		run = run.arg("-ss").arg(secs(s.start)).arg("-t").arg(secs(len)).input(input);
 		if p.has_video() {
-			fc.push_str(&format!(
-				"[0:v:0]trim=start={}:end={},setpts=PTS-STARTPTS[v{i}];",
-				secs(s.start),
-				secs(s.end)
-			));
+			fc.push_str(&format!("[{i}:v:0]setpts=PTS-STARTPTS[v{i}];"));
 			labels.push_str(&format!("[v{i}]"));
 		}
 		if p.has_audio() {
-			fc.push_str(&format!(
-				"[0:a:0]atrim=start={}:end={},asetpts=PTS-STARTPTS[a{i}];",
-				secs(s.start),
-				secs(s.end)
-			));
+			fc.push_str(&format!("[{i}:a:0]asetpts=PTS-STARTPTS[a{i}];"));
 			labels.push_str(&format!("[a{i}]"));
 		}
 	}
@@ -679,13 +675,7 @@ fn trim(
 	let mut args = strs(&["-filter_complex", &fc]);
 	args.extend(maps_out);
 	args.extend(encode_args(to, p, d, d.video_crf.saturating_sub(2)));
-	Run::new(&e.ffmpeg)
-		.input(input)
-		.duration(total)
-		.args(args)
-		.args(out(part))
-		.go(pr, c)
-		.map(drop)
+	run.duration(total).args(args).args(out(part)).go(pr, c).map(drop)
 }
 
 /// The graphics card's encoder, for a compress that aims at a quality without shrinking the

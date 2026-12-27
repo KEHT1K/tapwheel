@@ -281,7 +281,7 @@ impl Recipe {
 	pub fn heavy(&self) -> bool {
 		match self {
 			Recipe::Convert { to } => to.kind() == Kind::Video,
-			Recipe::Trim { exact, .. } => *exact,
+			Recipe::Trim { keep, separate, exact } => *exact || (!*separate && keep.len() > 1),
 			Recipe::CropVideo { .. }
 			| Recipe::CompressVideo { .. }
 			| Recipe::ResizeVideo { .. }
